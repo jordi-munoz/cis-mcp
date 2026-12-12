@@ -1,0 +1,33 @@
+Package: cismcp
+Title: MCP Server for the Surveys of the Centro de Investigaciones Sociologicas
+Version: 0.0.0.9000
+Authors@R: c(
+    person("Jordi", "Muñoz", email = "jordi.munoz@ub.edu", role = c("aut", "cre")),
+    person("Héctor", "Meleiro", role = "ctb", comment = "Author of opencis, whose way of locating microdata files is followed here")
+  )
+Description: A Model Context Protocol server for the surveys of the Centro de
+    Investigaciones Sociologicas (CIS, Spain). It lets AI assistants search
+    studies, questions and time series in the CIS open catalogue, read study
+    documents, and compute weighted estimates from the published microdata.
+License: GPL-3
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports:
+    digest,
+    ellmer (>= 0.3.0),
+    haven,
+    httr2 (>= 1.1.0),
+    jsonlite,
+    mcptools,
+    pdftools,
+    readxl,
+    survey,
+    stats,
+    tidyselect,
+    tools,
+    utils
+Suggests:
+    testthat (>= 3.0.0),
+    withr
+Config/testthat/edition: 3
+RoxygenNote: 7.3.3

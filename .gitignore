@@ -1,0 +1,23 @@
+# Upstream clones, each with its own history (see README.md to restore them)
+reference/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+.Renviron
+*.tar.gz
+*.Rcheck/
+
+# CIS microdata never go in the repository; small synthetic fixtures do
+*.sav
+*.zip
+data/
+!tests/testthat/fixtures/**
+
+.DS_Store
+
+# Working documents, kept local
+docs/PLAN.md
+docs/mensaje-cislongitudinal.md
+docs/ceo-mcp-fixes.md

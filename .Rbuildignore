@@ -1,0 +1,10 @@
+\.gitkeep$
+^LICENSE\.md$
+^\.claude$
+^\.github$
+^\.gitignore$
+^\.lintr$
+^dev$
+^docs$
+^reference$
+^\.gitattributes$
