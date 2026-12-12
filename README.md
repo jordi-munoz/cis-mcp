@@ -8,11 +8,11 @@ This is an independent project. It is not affiliated with or endorsed by the CIS
 
 ## Installation
 
-In R, from a copy of this folder:
+In R:
 
 ```r
 install.packages("remotes")
-remotes::install_local("path/to/cis-mcp")
+remotes::install_github("jordi-munoz/cis-mcp")
 cismcp::check()
 ```
 
