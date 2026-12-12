@@ -90,3 +90,17 @@ test_that("files in an older encoding are read again as latin1", {
   expect_equal(read_spss_header(path)$encoding, "latin1")
   expect_match(read_microdata(path, "sav", "1", NULL, NA)$notes, "latin1")
 })
+
+test_that("scales with labels only at the ends keep their numeric order", {
+  labels <- c("0" = "Nada", "10" = "Mucho", "98" = "N.S.")
+  expect_equal(sorted_codes(c(98, 5, 10, 0, 3), labels), c(0, 3, 5, 10, 98))
+  # With every code labelled, the order is that of the labels.
+  expect_equal(sorted_codes(c(1, 2), c("2" = "B", "1" = "A")), c(2, 1))
+})
+
+test_that("HTML entities in labels are decoded", {
+  data <- data.frame(X = haven::labelled(1, labels = c("300 &euro; o menos" = 1), label = "Ingresos &amp; gastos"))
+  ds <- survey_ds(data)
+  expect_equal(unname(value_labels(ds, "X")), "300 € o menos")
+  expect_equal(variable_label(ds, "X"), "Ingresos & gastos")
+})

@@ -73,7 +73,9 @@ pick_document <- function(documents, wanted) {
     type <- if (key %in% names(DOCUMENT_ALIASES)) DOCUMENT_ALIASES[[key]] else gsub(" ", "_", key, fixed = TRUE)
     hit <- which(types == type)
     formats <- match(field_of(documents[hit], "format"), c("pdf", "html", "xlsx", "xls", "zip"))
-    hit <- hit[order(field_of(documents[hit], "links_page", logical(1)), formats, nchar(names[hit]))]
+    # Es2693mar_A is a preliminary release ("avance de resultados").
+    preliminary <- grepl("mar_a([.]?(pdf|html?))?$", normalise_text(names[hit]))
+    hit <- hit[order(field_of(documents[hit], "links_page", logical(1)), preliminary, formats, nchar(names[hit]))]
   }
   if (!length(hit)) {
     shown <- names[types != "microdata"]

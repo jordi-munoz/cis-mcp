@@ -59,6 +59,21 @@ ds_frame <- function(ds, columns) {
   ds$loaded[columns]
 }
 
+# A copy of the dataset with one more variable, under a name not yet in use,
+# which is kept in `added`.
+with_variable <- function(ds, name, values, label) {
+  while (name %in% ds$variables) name <- paste0(name, "_")
+  meta <- ds$meta
+  meta[[name]] <- structure(numeric(0), label = label)
+  out <- new_dataset(ds$code, ds$title, ds$url, meta, ds$n_rows,
+    reader = ds$reader, loaded = c(ds$loaded, stats::setNames(list(values), name)),
+    merged = ds$merged, mtime = ds$mtime, notes = ds$notes, updated = ds$updated
+  )
+  out$archive <- ds$archive
+  out$added <- name
+  out
+}
+
 ds_col <- function(ds, name) ds_frame(ds, name)[[1]]
 
 source_label <- function(ds) if (isTRUE(ds$merged)) paste("merged dataset", ds$code) else paste("study", ds$code)
@@ -163,13 +178,16 @@ value_labels <- function(ds, var) {
   if (is.null(labs)) {
     return(stats::setNames(character(), character()))
   }
-  stats::setNames(names(labs), as.character(as.numeric(labs)))
+  stats::setNames(clean_label(names(labs)), as.character(as.numeric(labs)))
 }
 
 variable_label <- function(ds, var) {
   lab <- attr(ds$meta[[var]], "label", exact = TRUE)
-  if (is.null(lab)) NA_character_ else lab
+  if (is.null(lab)) NA_character_ else clean_label(lab)
 }
+
+# A few CIS labels have HTML entities.
+clean_label <- function(label) gsub("&amp;", "&", gsub("&euro;", "\u20ac", label, fixed = TRUE), fixed = TRUE)
 
 is_numeric_var <- function(ds, var) is.numeric(codes_of(ds$meta[[var]]))
 
@@ -195,12 +213,12 @@ format_code <- function(v) {
   ifelse(is.na(v), NA_character_, format(v, scientific = FALSE, trim = TRUE, drop0trailing = TRUE))
 }
 
-# Labelled codes in label order, then any unlabelled codes in numeric order.
+# Codes in the order of their labels, or in numeric order if some have none, as
+# in scales with labels only at the ends.
 sorted_codes <- function(values, labels) {
   present <- unique(values[!is.na(values)])
   labelled <- suppressWarnings(as.numeric(names(labels)))
-  ordered <- labelled[labelled %in% present]
-  c(ordered, sort(setdiff(present, ordered)))
+  if (all(present %in% labelled)) labelled[labelled %in% present] else sort(present)
 }
 
 search_variables <- function(ds, query = NULL, include_value_labels = FALSE) {
@@ -254,6 +272,7 @@ describe_variable <- function(ds, var, max_labels = 60) {
   if (length(missing)) info$declared_missing <- missing
   related <- related_versions(ds, var)
   if (length(related)) info <- c(info, related)
+  info$multiple_answers <- multiple_answers_note(ds, var)
   vote <- vote_type(ds, var)
   if (!is.null(vote)) info$vote_notice <- VOTE_NOTICES[[vote]]
   if (is_design_only(var)) info$design_variable <- TRUE

@@ -268,3 +268,14 @@ test_that("trends accept another wave variable, chosen waves and filters", {
   # Errors other than an empty wave are not hidden.
   expect_error(svy_trend(ds, "P1", weight = "NOPE"), "^BLOCKED")
 })
+
+test_that("a trend leaves out the year of a wave that does not have it", {
+  data <- make_merged()
+  wave <- codes_of(data$ESTU)
+  data$ANYO[wave == wave[1]] <- NA
+  res <- svy_trend(as_cis_dataset(data, "acumulado", merged = TRUE), "P1")
+  years <- lapply(res$waves, `[[`, "anyo")
+  expect_null(years[[1]])
+  # The question was not asked in the second wave, 2025.
+  expect_equal(unlist(years), 2026)
+})

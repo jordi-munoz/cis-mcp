@@ -1,6 +1,6 @@
 Package: cismcp
 Title: MCP Server for the Surveys of the Centro de Investigaciones Sociologicas
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: c(
     person("Jordi", "Muñoz", email = "jordi.munoz@ub.edu", role = c("aut", "cre")),
     person("Héctor", "Meleiro", role = "ctb", comment = "Author of opencis, whose way of locating microdata files is followed here")

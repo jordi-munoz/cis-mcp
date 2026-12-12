@@ -26,6 +26,8 @@ test_that("a document is chosen by name, or the main one of its type", {
   expect_equal(pick_document(docs, "results")$name, "es1marpdf")
   expect_equal(pick_document(docs, "Marginales")$name, "es1marpdf")
   expect_equal(pick_document(docs, "ES1mar.html")$name, "es1marhtml")
+  advance <- study_documents(list(documents = list(a_document("Es1mar_Apdf"), a_document("e100html", "html"))))
+  expect_equal(pick_document(advance, "results")$name, "e100html")
   expect_error(pick_document(docs, "ficha técnica"), "Available: es1_mapa, es1marhtml, es1mar_Girona, es1marpdf\\.")
   expect_error(pick_document(docs[5], "results"), "Available: none")
 })

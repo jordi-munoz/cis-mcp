@@ -13,7 +13,7 @@
 # so they are recognised by their label. Labels are compared in lower case,
 # without accents, full stops or the interviewer's "(NO LEER)".
 DK_NA_PATTERN <- paste0(
-  "^\\W*(n/?s|n/?c|n/?r|no sabe|no lo sabe|no contesta|no responde|no recuerda|no lo recuerda|",
+  "^\\W*(n/?s|n/?c|n/?r|no consta|no sabe|no lo sabe|no contesta|no responde|no recuerda|no lo recuerda|",
   "no conoce|no (lo|la|le|los|las|les) conoce|no (lo|la)/(lo|la) conoce|prefiere no (contestar|responder))\\b"
 )
 
@@ -25,8 +25,11 @@ clean_answer_label <- function(label) {
   trim(gsub(".", "", x, fixed = TRUE))
 }
 
+# NC, without full stops, is also the party Nueva Canarias: "NC/CCa".
+NUEVA_CANARIAS_PATTERN <- "^\\s*NC\\s*[-(/]\\s*[^Nn\\s]|Nueva Canarias"
+
 is_dk_na_label <- function(label) {
-  !is.na(label) & grepl(DK_NA_PATTERN, clean_answer_label(label), perl = TRUE)
+  !is.na(label) & grepl(DK_NA_PATTERN, clean_answer_label(label), perl = TRUE) & !grepl(NUEVA_CANARIAS_PATTERN, label, perl = TRUE)
 }
 
 # Type of a missing-value label: "structural" (the question did not apply) or NA.
@@ -80,6 +83,9 @@ numeric_labels_only <- function(labels) {
   !anyNA(suppressWarnings(as.numeric(sub(",", ".", trim(names(labels)), fixed = TRUE))))
 }
 
+# A weight missing for more cases than this is for a part of the sample.
+PARTIAL_WEIGHT_SHARE <- 0.05
+
 weight_scope <- function(name, label) {
   if (grepl("nacional", label)) {
     return("national")
@@ -114,8 +120,11 @@ weight_candidates <- function(ds) {
     if (!by_label && !by_name) next
     values <- codes_of(ds_col(ds, var))
     if (!by_label && is.numeric(values) && any(!is.na(values)) && abs(mean(values, na.rm = TRUE) - 1) > 0.5) next
+    scope <- weight_scope(name, norm_label)
+    # Some studies have a weight for one part of the sample: PESOA, Andalusia.
+    if (scope == "national" && mean(is.na(values)) > PARTIAL_WEIGHT_SHARE) scope <- "part"
     out[[length(out) + 1]] <- list(
-      name = var, label = if (!is.na(label)) label, scope = weight_scope(name, norm_label),
+      name = var, label = if (!is.na(label)) label, scope = scope,
       reason = if (by_name && by_label) "name and label" else if (by_name) "name" else "label",
       problem = weight_problem(values, attr(ds$meta[[var]], "labels", exact = TRUE))
     )
@@ -155,6 +164,13 @@ analysis_scope <- function(filters) {
   if (one_code(REGION_VARIABLES[["ccaa"]])) "ccaa" else "national"
 }
 
+# Whether a regional weight has a value for every case of the region.
+covers_region <- function(ds, weight, filters) {
+  kept <- rep(TRUE, ds$n_rows)
+  for (var in intersect(REGION_VARIABLES, names(filters))) kept <- kept & codes_of(ds_col(ds, var)) %in% filters[[var]]
+  any(kept) && !anyNA(codes_of(ds_col(ds, weight))[kept])
+}
+
 # The weight for an analysis: the regional one when the filters keep a single
 # autonomous community or province, otherwise the national one.
 #
@@ -168,16 +184,16 @@ detect_weight <- function(ds, filters = list()) {
   }
   usable <- Filter(function(c) is.null(c$problem), candidates)
   scopes <- switch(analysis_scope(filters),
-    province = c("province", "ccaa", "national"), ccaa = c("ccaa", "national"), "national"
+    province = c("province", "part", "ccaa", "national"), ccaa = c("ccaa", "part", "national"), "national"
   )
   for (scope in scopes) {
-    hit <- Filter(function(c) c$scope == scope, usable)
+    hit <- Filter(function(c) c$scope == scope && (scope == "national" || covers_region(ds, c$name, filters)), usable)
     if (length(hit)) {
       return(hit[[1]]$name)
     }
   }
   described <- vapply(candidates, function(c) {
-    paste0(c$name, " (", c$problem %||% paste("weight for estimates by", c$scope), ")")
+    paste0(c$name, " (", c$problem %||% if (c$scope == "part") "weight for a part of the sample" else paste("weight for estimates by", c$scope), ")")
   }, character(1))
   blocked(
     paste(

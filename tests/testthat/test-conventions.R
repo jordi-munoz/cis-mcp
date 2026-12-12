@@ -186,3 +186,31 @@ test_that("the source line cites the CIS as it asks, without implying endorsemen
   expect_match(svy_frequencies(ds, "P1", weight = "none")$source_note, "sin ponderar")
   expect_equal(wave_bases(c(1200, 4000)), "n = 1.200–4.000 por estudio")
 })
+
+test_that("'No consta' is a non-answer, and the party Nueva Canarias is not", {
+  expect_true(is_dk_na_label("No consta"))
+  expect_equal(is_dk_na_label(c("NC/CCa", "NC/Abstención", "NC-BC", "NC (Nueva Canarias)", "Nueva Canarias")), rep(FALSE, 5))
+  expect_equal(is_dk_na_label(c("NC", "N.C.", "NC/NS", "N.S./No recuerda")), rep(TRUE, 4))
+})
+
+test_that("a weight for a part of the sample is used only for that part", {
+  data <- make_survey_data()
+  data$PESOA <- haven::labelled_spss(ifelse(codes(data$CCAA) == 1, c(0.8, 1.2), NA), label = "Coeficientes de ponderación: muestra Andalucía")
+  ds <- survey_ds(data)
+  expect_equal(detect_weight(ds), "PESO")
+  expect_equal(detect_weight(ds, list(CCAA = 1)), "PESOA")
+  expect_equal(detect_weight(ds, list(CCAA = 9)), "PESO")
+  data$PESO <- NULL
+  expect_error(detect_weight(survey_ds(data)), "PESOA \\(weight for a part of the sample\\)")
+})
+
+test_that("the label of a weight decides its scope before its name", {
+  expect_equal(weight_scope("pesoprov", "ponderacion nacional"), "national")
+  expect_equal(weight_scope("peso", "ponderacion provincial"), "province")
+})
+
+test_that("the variable of the study is found whatever its case, or is missing", {
+  ds <- function(name) as_cis_dataset(stats::setNames(data.frame(1:2, 1:2), c(name, "P1")), "prueba")
+  expect_equal(wave_variable(ds("Estudio")), "Estudio")
+  expect_null(wave_variable(ds("OTRA")))
+})

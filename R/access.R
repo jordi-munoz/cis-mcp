@@ -233,7 +233,7 @@ open_zip <- function(path, dir) {
 
 # Extract the only .sav file of a CIS archive. Members are written by their
 # base name, whatever path the archive gives them, and the size they declare is
-# checked first.
+# checked first. Without one, the raw data file is converted.
 extract_sav <- function(zip, target_dir) {
   tmp <- tempfile("zip")
   dir.create(tmp)
@@ -242,6 +242,12 @@ extract_sav <- function(zip, target_dir) {
   if (is.null(archive)) blocked("%s is not a readable ZIP file.", basename(zip))
   members <- archive$members
   sav <- members[grepl("\\.sav$", members, ignore.case = TRUE)]
+  if (!length(sav)) {
+    converted <- convert_raw(archive, target_dir)
+    if (!is.null(converted)) {
+      return(converted)
+    }
+  }
   if (length(sav) != 1) {
     blocked(
       paste(
@@ -373,7 +379,7 @@ load_study <- function(code) {
   ds$path <- found$path
   ds$updated <- found$updated
   ds$archive <- found$archive
-  ds$notes <- c(ds$notes, found$notes)
+  ds$notes <- c(ds$notes, if (endsWith(found$path, RAW_FILE_SUFFIX)) RAW_NOTE, found$notes)
   .datasets$items <- utils::head(c(stats::setNames(list(ds), code), items[setdiff(names(items), code)]), max_datasets())
   ds
 }

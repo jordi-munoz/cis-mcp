@@ -401,6 +401,7 @@ svy_frequencies <- function(ds, variable, conf_level = 0.95, ...) {
   })
   p$method$confidence_level <- conf_level
   out <- list(variable = list(name = var, label = variable_label(ds, var)), rows = rows)
+  out$multiple_answers <- multiple_answers_note(ds, var)
   out$vote_notice <- vote_notice(ds, var)
   out$source_note <- source_note(p$method)
   out$method <- p$method
@@ -641,17 +642,9 @@ with_index <- function(ds, index, drop_dk_na = TRUE, exclude_codes = NULL, keep_
   }
   n_valid <- rowSums(!is.na(values))
   score <- ifelse(n_valid >= min_valid, rowMeans(values, na.rm = TRUE), NA_real_)
-  name <- index$name %||% "INDEX"
-  while (name %in% ds$variables) name <- paste0(name, "_")
-  meta <- ds$meta
-  meta[[name]] <- structure(numeric(0), label = paste("Index: mean of", paste(items, collapse = ", ")))
-  out <- new_dataset(ds$code, ds$title, ds$url, meta, ds$n_rows,
-    reader = ds$reader, loaded = c(ds$loaded, stats::setNames(list(score), name)),
-    merged = ds$merged, mtime = ds$mtime, notes = ds$notes, updated = ds$updated
-  )
-  out$archive <- ds$archive
+  out <- with_variable(ds, index$name %||% "INDEX", score, paste("Index: mean of", paste(items, collapse = ", ")))
   out$index <- list(
-    name = name, items = details, min_valid = min_valid, cases_with_index = sum(!is.na(score)),
+    name = out$added, items = details, min_valid = min_valid, cases_with_index = sum(!is.na(score)),
     note = paste(
       "Per-person mean of the items after removing each item's missing and don't-know codes;",
       "reversed items are mirrored within their scale. Cases with fewer than min_valid valid items have no index."

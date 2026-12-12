@@ -1,8 +1,8 @@
 # cis-mcp
 
-An MCP server for the surveys of the Centro de Investigaciones Sociológicas (CIS), in R. It lets an AI assistant search 2,600 studies, 176,000 questions and 4,000 time series, and read questionnaires, technical sheets and results.
+An MCP server for the surveys of the Centro de Investigaciones Sociológicas (CIS), in R. It lets an AI assistant search 2,600 studies, 176,000 questions and 4,000 time series, read questionnaires, technical sheets and results, and compute weighted estimates from the microdata.
 
-**In development.** The server does not compute estimates yet: the R functions for that work, but are not offered as tools.
+**In development.** Trends across studies are not available yet.
 
 This is an independent project. It is not affiliated with or endorsed by the CIS.
 
@@ -37,6 +37,13 @@ For Claude Desktop, in `claude_desktop_config.json` (give the full path of `Rscr
 | `cis_get_study` | Date, sample, documents, series and microdata of a study |
 | `cis_read_document` | Reads or searches a questionnaire, technical sheet, results, crosstabs or vote estimate |
 | `cis_search_series`, `cis_get_series` | Finds time series, their dates, studies and changes in how the data were collected |
+| `cis_list_variables`, `cis_describe_variables` | Variables in the microdata of a study: labels, categories, missing values, weights |
+| `cis_frequencies`, `cis_crosstab` | Weighted percentages, with confidence intervals |
+| `cis_multiple_response` | Questions with several answers, such as the three main problems of Spain |
+| `cis_summarize`, `cis_compare` | Means of scales and indices, and differences between groups |
+| `cis_available_datasets` | Microdata already on your computer |
+
+The last eight need microdata: see [Getting microdata](#getting-microdata).
 
 Good to know:
 
@@ -68,28 +75,38 @@ What you should know before turning it on:
 
 ## Estimates
 
+The tools use these R functions, which you can also call yourself:
+
 ```r
 ds <- load_study("3505")
 svy_mean(ds, "ESCIDEOL")
 svy_crosstab(ds, "INTENCIONGR", "SEXO")
+svy_multiple(ds, c("PESPANNA1", "PESPANNA2", "PESPANNA3"))
 ```
 
 Every result has a `method` block with the weight, the cases excluded and the base, and a `source_note` with the citation the CIS asks for. Analyses use the file's national weight, or its regional weight when the filters keep a single autonomous community. If a file seems to have a weight that cannot be used, the analysis stops instead of running unweighted.
 
-CIS files do not identify the sampling points, so confidence intervals are approximate, and too narrow for face-to-face surveys.
+Things to know about the data:
+
+- **Confidence intervals are approximate**, and too narrow for face-to-face surveys, because CIS files do not identify the sampling points.
+- **Vote intention is not the CIS's estimate.** Results on vote variables are the raw answers, say so, and link to the CIS's own estimate when the study has one.
+- **Older studies without an SPSS file.** About a fifth of a sample of archives, mostly from 1995 to 2015, have only raw data and an SPSS script. The server reads the script, without running it, and converts the data. In 26 studies that also have the SPSS file, the values were the same, except for rounding in two weights.
+
+Compared with the results the CIS publishes for 13 studies from 1977 to 2025, 964 of 1,071 questions agree within 0.1 points. The check reads tables out of PDF files automatically, so it also misses questions laid out in another way. `dev/published-tables/` repeats it.
 
 ## Development
 
 | Path | Contents |
 |---|---|
 | `R/conventions.R` | Every rule that is specific to the CIS: weights, missing values, vote variables, citation |
-| `R/tools.R`, `R/server.R` | The MCP tools and the server |
+| `R/tools.R`, `R/tools-analysis.R`, `R/server.R` | The MCP tools and the server |
 | `R/search.R`, `R/catalogue.R`, `R/documents.R` | Studies, questions, series and documents |
 | `R/http.R` | The only network access |
-| `R/access.R` | Finding and downloading microdata |
-| `R/microdata.R`, `R/stats.R`, `R/compare.R` | Reading files and computing estimates |
+| `R/access.R`, `R/raw.R` | Finding and downloading microdata, and converting raw data |
+| `R/microdata.R`, `R/stats.R`, `R/multiple.R`, `R/compare.R` | Reading files and computing estimates |
 | `tests/` | Offline tests |
 | `dev/search-benchmark/` | Live check that searches find what a researcher would expect |
+| `dev/published-tables/` | Live check of the estimates against the results published by the CIS |
 | `reference/` | Read-only clones of the source projects, ignored by git |
 
 The tests never contact the CIS. To add the checks on real barometers, set `CIS_MCP_TEST_DATA` to a folder that has them.

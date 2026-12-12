@@ -4,15 +4,18 @@ test_that("every tool is read-only, described and has its arguments documented",
   for (tool in cis_tools()) {
     expect_true(tool@annotations$read_only_hint, info = tool@name)
     expect_gt(nchar(tool@description), 80)
-    expect_setequal(names(tool@arguments@properties), names(formals(tool)))
+    expect_setequal(as.character(names(tool@arguments@properties)), as.character(names(formals(tool))))
   }
   expect_equal(anyDuplicated(tool_names()), 0)
 })
 
-test_that("no tool can accept the CIS's terms or start a download of microdata", {
+test_that("no tool can accept the CIS's terms", {
   expect_false(any(grepl("accept|terms|download", tool_names())))
-  code <- paste(unlist(lapply(cis_tools(), function(t) deparse(S7::S7_data(t)))), collapse = "\n")
-  expect_no_match(code, "accept_cis_terms|load_study")
+  # No function of the package calls it: messages only mention it to the user.
+  package <- asNamespace("cismcp")
+  functions <- Filter(is.function, mget(ls(package, all.names = TRUE), envir = package))
+  calls <- vapply(functions, function(f) "accept_cis_terms" %in% all.names(body(f)), logical(1))
+  expect_equal(names(functions)[calls], character())
 })
 
 test_that("tools give results without empty fields", {
