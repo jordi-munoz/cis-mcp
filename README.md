@@ -1,8 +1,49 @@
 # cis-mcp
 
-An MCP server for the surveys of the Centro de Investigaciones Sociológicas (CIS), in R. **In development: the R functions for downloading microdata and computing estimates work, but there is no MCP server yet.**
+An MCP server for the surveys of the Centro de Investigaciones Sociológicas (CIS), in R. It lets an AI assistant search 2,600 studies, 176,000 questions and 4,000 time series, and read questionnaires, technical sheets and results.
+
+**In development.** The server does not compute estimates yet: the R functions for that work, but are not offered as tools.
 
 This is an independent project. It is not affiliated with or endorsed by the CIS.
+
+## Installation
+
+In R, from a copy of this folder:
+
+```r
+install.packages("remotes")
+remotes::install_local("path/to/cis-mcp")
+cismcp::check()
+```
+
+`check()` looks up one study and reads its technical sheet. Then add the server to your assistant. For Claude Code:
+
+```bash
+claude mcp add cis -- Rscript -e "cismcp::serve()"
+```
+
+For Claude Desktop, in `claude_desktop_config.json` (give the full path of `Rscript` if it is not found):
+
+```json
+{ "mcpServers": { "cis": { "command": "Rscript", "args": ["-e", "cismcp::serve()"] } } }
+```
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `cis_search_questions` | Finds questions by their wording, with the studies and dates that asked them, or lists the questions of a study |
+| `cis_search_studies` | Finds studies by title, summary, subject or year |
+| `cis_get_study` | Date, sample, documents, series and microdata of a study |
+| `cis_read_document` | Reads or searches a questionnaire, technical sheet, results, crosstabs or vote estimate |
+| `cis_search_series`, `cis_get_series` | Finds time series, their dates, studies and changes in how the data were collected |
+
+Good to know:
+
+- The search works by words, in Spanish. The assistant is told to try synonyms.
+- The first question search takes about 20 seconds, because it saves a list of all the studies. Later ones take from one to five.
+- Questionnaires from before about 2020 are scanned images without text. The wording of their questions comes from the catalogue instead.
+- The values of the time series are not available. The CIS's `robots.txt` closes their address to programs, so the server gives the link to the page.
 
 ## Getting microdata
 
@@ -21,7 +62,7 @@ It shows the CIS's [conditions for reusing its data](https://www.cis.es/es/condi
 What you should know before turning it on:
 
 - The CIS's website asks for an email address before a download, for its statistics and to tell you about changes to a file. This package reads the file's address from the study's page instead, so **the CIS will not have your address and cannot notify you**. The package checks the update date of each file once a week.
-- Requests are sent as `cis-mcp`, at most one per second, with no information about you.
+- Requests are sent as `cis-mcp`, one per second on average and up to ten in a row, with no information about you.
 - If the CIS answers with a challenge or a refusal, the download stops and you are told how to get the file by hand. The package does not try to get around it.
 - An AI assistant must not accept the conditions for you. The server will not offer it as a tool.
 
@@ -42,9 +83,13 @@ CIS files do not identify the sampling points, so confidence intervals are appro
 | Path | Contents |
 |---|---|
 | `R/conventions.R` | Every rule that is specific to the CIS: weights, missing values, vote variables, citation |
-| `R/access.R`, `R/http.R` | Finding and downloading microdata; the only network access |
+| `R/tools.R`, `R/server.R` | The MCP tools and the server |
+| `R/search.R`, `R/catalogue.R`, `R/documents.R` | Studies, questions, series and documents |
+| `R/http.R` | The only network access |
+| `R/access.R` | Finding and downloading microdata |
 | `R/microdata.R`, `R/stats.R`, `R/compare.R` | Reading files and computing estimates |
 | `tests/` | Offline tests |
+| `dev/search-benchmark/` | Live check that searches find what a researcher would expect |
 | `reference/` | Read-only clones of the source projects, ignored by git |
 
 The tests never contact the CIS. To add the checks on real barometers, set `CIS_MCP_TEST_DATA` to a folder that has them.
@@ -59,4 +104,4 @@ git clone https://github.com/hmeleiro/cislongitudinal.git reference/cislongitudi
 
 ## Credits and licence
 
-GPL-3 (see `LICENSE.md`). The statistical core is adapted from [ceo-mcp](https://github.com/jordi-munoz/ceo-mcp). The way of locating microdata files follows [opencis](https://github.com/hmeleiro/opencis), by Héctor Meleiro.
+GPL-3 (see `LICENSE.md`). The statistical core and the reading of documents are adapted from [ceo-mcp](https://github.com/jordi-munoz/ceo-mcp). The way of locating microdata files follows [opencis](https://github.com/hmeleiro/opencis), by Héctor Meleiro.

@@ -275,3 +275,12 @@ test_that("the memory cache keeps the most recent studies", {
   load_study(2)
   expect_named(.datasets$items, c("2", "3"))
 })
+
+test_that("microdata with an accented name in the old Windows encoding are extracted", {
+  name <- rawToChar(c(charToRaw("Andaluc"), as.raw(0xa1), charToRaw("a.sav")))
+  zip <- withr::local_tempfile(fileext = ".zip")
+  write_zip(zip, stats::setNames(list(sav_bytes(), charToRaw("x")), c(name, "leame.txt")))
+  path <- extract_sav(zip, withr::local_tempdir())
+  expect_equal(basename(path), "Andaluc_a.sav")
+  expect_equal(nrow(haven::read_sav(path)), nrow(make_survey_data()))
+})

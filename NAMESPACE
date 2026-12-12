@@ -2,8 +2,10 @@
 
 export(accept_cis_terms)
 export(as_cis_dataset)
+export(check)
 export(load_study)
 export(revoke_cis_terms)
+export(serve)
 export(svy_compare)
 export(svy_crosstab)
 export(svy_frequencies)

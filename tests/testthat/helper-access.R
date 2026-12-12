@@ -22,7 +22,8 @@ write_zip <- function(path, members) {
     crc <- formatC(digest::digest(data, algo = "crc32", serialize = FALSE), width = 8, flag = "0")
     crc <- rev(as.raw(strtoi(substring(crc, c(1, 3, 5, 7), c(2, 4, 6, 8)), 16L)))
     # version, flags, method, time, date (1 January 2025)
-    common <- c(int(20, 2), int(0, 2), int(0, 2), int(0, 2), int(23073, 2), crc, int(rep(length(data), 2), 4), int(nchar(name), 2), int(0, 2))
+    sizes <- c(int(rep(length(data), 2), 4), int(nchar(name, "bytes"), 2), int(0, 2))
+    common <- c(int(20, 2), int(0, 2), int(0, 2), int(0, 2), int(23073, 2), crc, sizes)
     directory <- c(
       directory, as.raw(c(0x50, 0x4b, 1, 2)), int(20, 2), common, int(c(0, 0, 0), 2), int(c(0, length(body)), 4), charToRaw(name)
     )

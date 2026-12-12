@@ -106,13 +106,6 @@ stop_at_challenge <- function(status, text, page) {
 
 is_document_url <- function(url) startsWith(url, paste0("https://", CIS_HOST, "/documents/"))
 
-# A study's record in the catalogue, with its documents.
-survey_record <- function(code) {
-  record <- http_get_json(paste0(API_URL, "/surveys/", code), list(nestedFields = "documents"))
-  if (is.null(record)) blocked("Study %s is not in the CIS catalogue.", code)
-  record
-}
-
 # Microdata files are called MD and the code, sometimes with a suffix: MD3505,
 # MD3117_A, MD2739_mod, MD3088zip. A few studies also list the file of another
 # study, which has other digits after "MD" and is left out.
@@ -214,13 +207,40 @@ extract_own_zip <- function(zip, code) {
   if (length(done)) done[1] else extract_sav(zip, dir)
 }
 
+# The contents of a ZIP, or NULL if it cannot be read: its path, and the names
+# and sizes of its members.
+#
+# Some CIS archives have accented names in the encoding of old Windows
+# computers, which R cannot extract. They are read from a temporary copy with
+# "_" for each of those characters; names keep their length, so the rest of the
+# archive does not change.
+open_zip <- function(path, dir) {
+  read <- function(path) tryCatch(utils::unzip(path, list = TRUE), error = function(e) NULL, warning = function(w) NULL)
+  listing <- read(path)
+  bad <- if (!is.null(listing)) listing$Name[!validUTF8(listing$Name)]
+  if (length(bad)) {
+    bytes <- readBin(path, "raw", file.size(path))
+    for (name in lapply(bad, charToRaw)) {
+      high <- which(name > as.raw(0x7f))
+      for (at in grepRaw(name, bytes, fixed = TRUE, all = TRUE)) bytes[at - 1 + high] <- charToRaw("_")
+    }
+    path <- tempfile("names", tmpdir = dir, fileext = ".zip")
+    writeBin(bytes, path)
+    listing <- read(path)
+  }
+  if (!is.null(listing)) list(path = path, members = listing$Name, sizes = listing$Length)
+}
+
 # Extract the only .sav file of a CIS archive. Members are written by their
 # base name, whatever path the archive gives them, and the size they declare is
 # checked first.
 extract_sav <- function(zip, target_dir) {
-  listing <- tryCatch(utils::unzip(zip, list = TRUE), error = function(e) NULL, warning = function(w) NULL)
-  if (is.null(listing)) blocked("%s is not a readable ZIP file.", basename(zip))
-  members <- listing$Name
+  tmp <- tempfile("zip")
+  dir.create(tmp)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  archive <- open_zip(zip, tmp)
+  if (is.null(archive)) blocked("%s is not a readable ZIP file.", basename(zip))
+  members <- archive$members
   sav <- members[grepl("\\.sav$", members, ignore.case = TRUE)]
   if (length(sav) != 1) {
     blocked(
@@ -231,11 +251,11 @@ extract_sav <- function(zip, target_dir) {
       if (length(sav)) "more than one" else "no", paste(utils::head(basename(members), 15), collapse = ", ")
     )
   }
-  if (listing$Length[members == sav] > 10 * max_download_bytes()) {
+  if (archive$sizes[members == sav] > 10 * max_download_bytes()) {
     blocked("The file %s inside %s is too large to extract.", basename(sav), basename(zip))
   }
   dir.create(target_dir, recursive = TRUE, showWarnings = FALSE)
-  out <- utils::unzip(zip, files = sav, exdir = target_dir, junkpaths = TRUE, overwrite = TRUE)
+  out <- utils::unzip(archive$path, files = sav, exdir = target_dir, junkpaths = TRUE, overwrite = TRUE)
   if (length(out) != 1 || !file.exists(out)) blocked("Could not extract %s.", basename(sav))
   file.path(target_dir, basename(out))
 }
@@ -286,7 +306,7 @@ locate_microdata <- function(code) {
       ), code, by_hand(NULL)
     )
   }
-  record <- survey_record(code)
+  record <- catalogue_record(code)
   entry <- microdata_entry(record)
   if (is.null(entry)) {
     blocked("The CIS publishes no microdata for study %s (%s).", code, record$title %||% "untitled")
@@ -307,7 +327,7 @@ cached_microdata <- function(code, meta) {
   if (as.numeric(Sys.time()) - (meta$checked_at %||% 0) < microdata_refresh()) {
     return(stored_file(code, meta))
   }
-  entry <- tryCatch(microdata_entry(record <- survey_record(code)), error = function(e) NULL)
+  entry <- tryCatch(microdata_entry(record <- catalogue_record(code)), error = function(e) NULL)
   if (is.null(entry)) {
     return(stored_file(code, meta, "Could not check whether the CIS has updated this file since it was downloaded."))
   }
