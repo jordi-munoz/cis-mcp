@@ -1,14 +1,18 @@
 # cis-mcp
 
+**English** · [Español](README.es.md)
+
 An MCP server for the surveys of the Centro de Investigaciones Sociológicas (CIS), in R. It lets an AI assistant search 2,600 studies, 176,000 questions and 4,000 time series, read questionnaires, technical sheets and results, and compute weighted estimates and trends from the microdata.
 
 **In development.** The tools and their names can still change.
 
 This is an independent project. It is not affiliated with or endorsed by the CIS.
 
+There is a [user guide in Spanish](docs/guia-de-uso.md), with examples of questions, how to read the results and solutions to common problems.
+
 ## Installation
 
-In R:
+You need R 4.1 or later. In R:
 
 ```r
 install.packages("remotes")
@@ -19,14 +23,29 @@ cismcp::check()
 `check()` looks up one study and reads its technical sheet. Then add the server to your assistant. For Claude Code:
 
 ```bash
-claude mcp add cis -- Rscript -e "cismcp::serve()"
+claude mcp add --scope user cis -- Rscript -e "cismcp::serve()"
 ```
 
-For Claude Desktop, in `claude_desktop_config.json` (give the full path of `Rscript` if it is not found):
+For Claude Desktop, in `claude_desktop_config.json` (Settings → Developer → Edit Config):
 
 ```json
 { "mcpServers": { "cis": { "command": "Rscript", "args": ["-e", "cismcp::serve()"] } } }
 ```
+
+If `Rscript` is not found, which is usual on Windows, give its full path. In R, `file.path(R.home("bin"), "Rscript")` shows it.
+
+To update, close the assistant, run `remotes::install_github()` again and restart it.
+
+## What you can ask
+
+- Has the CIS asked about trust in political parties? With which scale, and in which years?
+- Show me the technical sheet of study 3505.
+- What were the main problems of Spain in April 2025?
+- Do men and women differ in ideology? Is the difference significant?
+- Repeat the analysis for Catalonia only.
+- How has concern about housing changed since 2018?
+
+The assistant chooses the variables and words the conclusions, and it can make mistakes. Check the wording of the question, the variable and the base before you publish a figure.
 
 ## Tools
 
@@ -77,7 +96,7 @@ What you should know before turning it on:
 
 ## Trends
 
-`cis_trend` uses [cislongitudinal](https://github.com/hmeleiro/cislongitudinal), a file by Héctor Meleiro (Spain Electoral Project) with the answers of 333 studies since 1984 under common names: vote, ideology, main problems, ratings of leaders and ministers, the economic and political situation, and more. **It is not an official CIS file.** The server downloads it from its author's website (about 40 MB) the first time it is needed, once you have accepted the CIS's conditions. The first trend takes about 45 seconds, and later ones from one to twenty.
+`cis_trend` uses [cislongitudinal](https://github.com/hmeleiro/cislongitudinal), a file by Héctor Meleiro (Spain Electoral Project) with the answers of 333 studies since 1984 under common names: vote, ideology, main problems, ratings of leaders and ministers, the economic and political situation, and more. **It is not an official CIS file.** The server downloads it from its author's website (about 40 MB) the first time it is needed, once you have accepted the CIS's conditions. The first trend takes about 45 seconds. Later ones take from one to twenty, but questions with several answers over many years can take more than a minute.
 
 The other tools can use it too, with `cislongitudinal` as the study.
 
@@ -86,13 +105,15 @@ The other tools can use it too, with `cislongitudinal` as the study.
 - **Breaks are marked**: telephone interviews since April 2020, education in the weights since March 2025, and changes in the ends of a scale.
 - **For questions that are not in the file**, give the numbers of the studies and the CIS's own files are used. The trend stops if a code means different things in two studies.
 
-In the eleven studies between 1987 and 2025 that I could compare with `dev/merged-check/`, the mean ideology and its base are the same as in the CIS's files.
+`dev/merged-check/` compares the mean ideology and its base with those of the CIS's own files. Of the 21 studies between 1987 and 2026 that could be compared, 20 give the same figures, and one differs by 0.0006 points.
 
 ## Estimates
 
 The tools use these R functions, which you can also call yourself:
 
 ```r
+library(cismcp)
+
 ds <- load_study("3505")
 svy_mean(ds, "ESCIDEOL")
 svy_crosstab(ds, "INTENCIONGR", "SEXO")
@@ -109,6 +130,19 @@ Things to know about the data:
 - **Older studies without an SPSS file.** About a fifth of a sample of archives, mostly from 1995 to 2015, have only raw data and an SPSS script. The server reads the script, without running it, and converts the data. In 26 studies that also have the SPSS file, the values were the same, except for rounding in two weights.
 
 Compared with the results the CIS publishes for 13 studies from 1977 to 2025, 964 of 1,071 questions agree within 0.1 points. The check reads tables out of PDF files automatically, so it also misses questions laid out in another way. `dev/published-tables/` repeats it.
+
+## Settings
+
+They are optional environment variables, for the `env` block of the client's configuration.
+
+| Variable | What it sets | Default |
+|---|---|---|
+| `CIS_MCP_DATA_DIR` | Folder with the files you download | none |
+| `CIS_MCP_CACHE_DIR` | Folder for what the server downloads | `.cache/cis-mcp` in your user folder |
+| `CIS_MCP_MIN_BASE` | Estimates with fewer cases have a warning | 50 |
+| `CIS_MCP_SUPPRESS_BASE` | Estimates with fewer cases are not shown | 10 |
+| `CIS_MCP_MAX_DOWNLOAD_MB` | Largest download, in MB | 200 |
+| `CIS_MCP_DOWNLOAD_TIMEOUT` | Longest download, in seconds | 300 |
 
 ## Development
 

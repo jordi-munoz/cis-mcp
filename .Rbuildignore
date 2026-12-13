@@ -1,5 +1,6 @@
 \.gitkeep$
 ^LICENSE\.md$
+^README\.es\.md$
 ^\.claude$
 ^\.github$
 ^\.gitignore$
