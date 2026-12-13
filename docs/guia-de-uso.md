@@ -152,7 +152,7 @@ Escribe como le hablarías a un colega. Cuanto más concretes el tema, las fecha
 - **Pide ver la redacción de la pregunta** antes de interpretar una cifra y, sobre todo, antes de comparar dos estudios. Una escala de 1 a 10 y otra de 0 a 10 no son comparables.
 - **Comprueba qué variable ha usado.** Muchos archivos tienen una versión original y otra recodificada de la misma pregunta.
 - **Pide una tabla o un gráfico**, si tu asistente sabe hacerlos. Pídele que incluya la nota de fuente.
-- **Ten paciencia la primera vez.** La primera búsqueda de preguntas tarda unos 20 segundos y la primera tendencia, unos 45.
+- **Ten paciencia la primera vez.** La primera búsqueda de preguntas tarda unos 20 segundos y la primera tendencia puede tardar cerca de un minuto.
 
 ### Un ejemplo completo
 
@@ -287,7 +287,7 @@ Los mensajes del servidor están en inglés. El asistente suele explicarlos.
 | `… seems to have a weight, but none can be used automatically` | Mira en la ficha técnica cómo se pondera el estudio y díselo al asistente. |
 | `The mean of … would include codes that are not answers` | Hay códigos que no son puntos de la escala. Indica al asistente cuáles debe excluir. |
 | `The archive … has no .sav file` o `more than one` | Extrae tú el archivo correcto, llámalo como el estudio (`3505.sav`) y ponlo en tu carpeta. |
-| La respuesta tarda mucho o se corta | Las tendencias con varias respuestas y muchos años pueden tardar más de un minuto. Pide menos años. Si era la primera vez, repite la pregunta: los archivos descargados se conservan. |
+| La respuesta tarda mucho o se corta | Si era la primera tendencia o la primera vez que usas un estudio, repite la pregunta: los archivos descargados se conservan. Si vuelve a ocurrir, pide menos años. |
 | No encuentra una pregunta que sabes que existe | Prueba con otras palabras, o da el número del estudio y pide la lista de sus preguntas. |
 
 Si el problema continúa, ejecuta `cismcp::check()` en R y abre una [incidencia en GitHub](https://github.com/jordi-munoz/cis-mcp/issues) con el resultado, el número del estudio y tu pregunta.

@@ -105,7 +105,7 @@ person: `variables`, and optionally `reverse`, `min_valid` and `name`.}
 A list with the estimates, `source_note` and `method`.
 }
 \description{
-Frequencies, crosstabs, means, trends and comparisons with standard errors
-from the survey package. Every result has a `method` block with the weight, the
+Frequencies, crosstabs, means, trends and comparisons with the standard errors
+of the survey package. Every result has a `method` block with the weight, the
 cases excluded, the base and the design, and a `source_note` with the citation.
 }

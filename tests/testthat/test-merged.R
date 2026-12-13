@@ -189,3 +189,10 @@ test_that("new versions are looked for once a day, and the old one is used if th
   expect_null(locate_merged()$notes)
   expect_equal(load_study("cislongitudinal")$n_rows, 1600)
 })
+
+test_that("dates become numbers, with the missing ones", {
+  x <- as.Date(c("2024-03-05", NA, "1999-12-31", "2024-03-05"))
+  expect_equal(date_number(x, "%Y"), c(2024, NA, 1999, 2024))
+  expect_equal(date_number(x, "%Y%m%d"), c(20240305, NA, 19991231, 20240305))
+  expect_equal(date_number(x[0], "%Y"), numeric())
+})

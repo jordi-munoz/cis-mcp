@@ -346,16 +346,22 @@ merged_dataset <- function(path, index) {
 
 merged_codes <- function(x, variable, name) {
   if (name == "anyo") {
-    return(as.numeric(format(x, "%Y")))
+    return(date_number(x, "%Y"))
   }
   if (isTRUE(variable$date)) {
-    return(as.numeric(format(x, "%Y%m%d")))
+    return(date_number(x, "%Y%m%d"))
   }
   if (is.null(variable$map)) {
     return(as.numeric(x))
   }
   x <- as.factor(x)
   unname(variable$map[levels(x)])[as.integer(x)]
+}
+
+# Dates as numbers. There are over a million, but few are different.
+date_number <- function(x, format) {
+  days <- unique(x)
+  as.numeric(format(days, format))[match(x, days)]
 }
 
 # The studies that asked a question, for the descriptions of variables.

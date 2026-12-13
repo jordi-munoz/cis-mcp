@@ -283,6 +283,8 @@ prepare <- function(ds, variables, weight = "auto", filters = NULL, drop_dk_na =
     weights = ~.w, data = data, nest = TRUE
   )
   design <- subset(design, .keep)
+  # Whether every interview is taken as independent: see design_mean().
+  design$independent <- is.null(clusters$values) && is.null(stratas$values)
 
   kept <- data[data$.keep, , drop = FALSE]
   method$base_unweighted <- nrow(kept)
@@ -291,7 +293,11 @@ prepare <- function(ds, variables, weight = "auto", filters = NULL, drop_dk_na =
   if (is.null(clusters$values) && is.null(stratas$values)) {
     method$design_note <- NO_DESIGN_NOTE
   }
-  method$variance <- paste0("Taylor linearisation (R survey ", utils::packageVersion("survey"), ")")
+  method$variance <- if (design$independent) {
+    "Taylor linearisation (direct formula for independent interviews, equal to that of the R survey package)"
+  } else {
+    paste0("Taylor linearisation (R survey ", utils::packageVersion("survey"), ")")
+  }
   method$small_base_rule <- SMALL_BASE_RULE()
   list(data = kept, design = design, weight_var = weight_var, method = method, pooled_panel = pooled_panel)
 }
@@ -332,21 +338,46 @@ design_effect <- function(se, x, w) {
   if (var_srs > 0) round(se^2 / var_srs, 3) else NA_real_
 }
 
+# Weighted mean of `x`, one value for each case of the design, with its standard
+# error and the degrees of freedom.
+#
+# The survey package sorts the clusters every time it computes a variance. If
+# each interview is its own cluster that takes most of the time of an analysis
+# and changes nothing, so a direct formula with the same result is used. Any other
+# design is left to the package.
+design_mean <- function(design, x) {
+  stopifnot(length(x) == nrow(design$variables))
+  if (!isTRUE(design$independent)) {
+    return(survey_mean(design, x))
+  }
+  w <- unname(stats::weights(design))
+  mean <- sum(w * x) / sum(w)
+  # The size of the whole sample, and not only of the cases analysed.
+  n <- design$fpc$sampsize[1]
+  list(mean = mean, se = sqrt(n / (n - 1) * sum((w * (x - mean))^2)) / sum(w), df = sum(w > 0) - 1)
+}
+
+survey_mean <- function(design, x) {
+  design <- stats::update(design, .x = x)
+  m <- survey::svymean(~.x, design)
+  list(mean = unname(stats::coef(m)), se = as.numeric(survey::SE(m)), df = survey::degf(design))
+}
+
 # Proportion of `code` in each design, with a logit interval that stays within [0, 1].
 proportion <- function(design, var, code, level) {
-  design <- stats::update(design, .ind = as.numeric(get(var) == code))
-  m <- survey::svymean(~.ind, design)
-  p <- unname(stats::coef(m))
-  se <- as.numeric(survey::SE(m))
+  x <- as.numeric(codes_of(design$variables[[var]]) == code)
+  m <- design_mean(design, x)
+  p <- m$mean
+  se <- m$se
   ci <- if (p > 0 && p < 1) {
     # The same interval as svyciprop(method = "logit"), without fitting a model.
-    half <- stats::qt(1 - (1 - level) / 2, survey::degf(design)) * se / (p * (1 - p))
+    half <- stats::qt(1 - (1 - level) / 2, m$df) * se / (p * (1 - p))
     stats::plogis(stats::qlogis(p) + c(-half, half))
   } else {
     c(p, p)
   }
   kept <- stats::weights(design) > 0
-  deff <- design_effect(se, design$variables$.ind[kept], stats::weights(design)[kept])
+  deff <- design_effect(se, x[kept], stats::weights(design)[kept])
   list(
     percent = round(100 * p, 2),
     se = round(100 * se, 2),
@@ -359,8 +390,8 @@ proportion <- function(design, var, code, level) {
 
 #' Weighted estimates from CIS microdata
 #'
-#' Frequencies, crosstabs, means, trends and comparisons with standard errors
-#' from the survey package. Every result has a `method` block with the weight, the
+#' Frequencies, crosstabs, means, trends and comparisons with the standard errors
+#' of the survey package. Every result has a `method` block with the weight, the
 #' cases excluded, the base and the design, and a `source_note` with the citation.
 #'
 #' @param ds Dataset from [load_study()] or [as_cis_dataset()]. For `svy_trend()`,
@@ -508,19 +539,18 @@ svy_mean <- function(ds, variable = NULL, by = NULL, conf_level = 0.95, drop_dk_
   }
   p <- prepare(ds, c(var, gvars), drop_dk_na = drop_dk_na, ...)
   check_mean_codes(ds, var, p$data[[var]])
-  formula <- stats::as.formula(call("~", as.name(var)))
 
   summarise <- function(design, idx) {
     n <- sum(idx)
     if (n < suppress_base()) {
       return(c(apply_base_rule(list(), n), list(n_unweighted = n, n_weighted = round(sum(p$data$.w[idx]), 2))))
     }
-    m <- survey::svymean(formula, design)
-    se <- as.numeric(survey::SE(m))
-    ci <- as.numeric(stats::confint(m, level = conf_level))
+    m <- design_mean(design, p$data[[var]][idx])
+    se <- m$se
+    ci <- m$mean + c(-1, 1) * stats::qnorm(1 - (1 - conf_level) / 2) * se
     deff <- design_effect(se, p$data[[var]][idx], p$data$.w[idx])
     est <- list(
-      mean = round(unname(stats::coef(m)), 4),
+      mean = round(m$mean, 4),
       se = round(se, 4),
       ci_low = round(ci[1], 4),
       ci_high = round(ci[2], 4),

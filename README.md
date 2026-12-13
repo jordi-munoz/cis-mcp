@@ -96,7 +96,7 @@ What you should know before turning it on:
 
 ## Trends
 
-`cis_trend` uses [cislongitudinal](https://github.com/hmeleiro/cislongitudinal), a file by Héctor Meleiro (Spain Electoral Project) with the answers of 333 studies since 1984 under common names: vote, ideology, main problems, ratings of leaders and ministers, the economic and political situation, and more. **It is not an official CIS file.** The server downloads it from its author's website (about 40 MB) the first time it is needed, once you have accepted the CIS's conditions. The first trend takes about 45 seconds. Later ones take from one to twenty, but questions with several answers over many years can take more than a minute.
+`cis_trend` uses [cislongitudinal](https://github.com/hmeleiro/cislongitudinal), a file by Héctor Meleiro (Spain Electoral Project) with the answers of 333 studies since 1984 under common names: vote, ideology, main problems, ratings of leaders and ministers, the economic and political situation, and more. **It is not an official CIS file.** The server downloads it from its author's website (about 40 MB) the first time it is needed, once you have accepted the CIS's conditions. The first trend can take close to a minute. Later ones take from one to twenty seconds.
 
 The other tools can use it too, with `cislongitudinal` as the study.
 

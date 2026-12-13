@@ -96,7 +96,7 @@ Antes de activarla, ten en cuenta que:
 
 ## Tendencias
 
-`cis_trend` usa [cislongitudinal](https://github.com/hmeleiro/cislongitudinal), un archivo de Héctor Meleiro (Spain Electoral Project) con las respuestas de 333 estudios desde 1984 bajo nombres comunes: voto, ideología, principales problemas, valoración de líderes y ministros, situación económica y política, y otros temas. **No es un archivo oficial del CIS.** El servidor lo descarga de la web de su autor (unos 40 MB) la primera vez que hace falta, si has aceptado las condiciones del CIS. La primera tendencia tarda unos 45 segundos. Las siguientes, entre uno y veinte, pero las preguntas con varias respuestas a lo largo de muchos años pueden tardar más de un minuto.
+`cis_trend` usa [cislongitudinal](https://github.com/hmeleiro/cislongitudinal), un archivo de Héctor Meleiro (Spain Electoral Project) con las respuestas de 333 estudios desde 1984 bajo nombres comunes: voto, ideología, principales problemas, valoración de líderes y ministros, situación económica y política, y otros temas. **No es un archivo oficial del CIS.** El servidor lo descarga de la web de su autor (unos 40 MB) la primera vez que hace falta, si has aceptado las condiciones del CIS. La primera tendencia puede tardar cerca de un minuto. Las siguientes, entre uno y veinte segundos.
 
 Las demás herramientas de análisis también pueden usarlo, con `cislongitudinal` como estudio.
 
