@@ -9,7 +9,7 @@ WORKFLOW <- paste(
   "to find studies by their title or subject use cis_search_studies; to see how long a question has been repeated use",
   "cis_search_series. Then cis_get_study gives the documents and data of a study, and cis_read_document reads them.",
   "For figures use the microdata: cis_list_variables and cis_describe_variables, then cis_frequencies, cis_multiple_response,",
-  "cis_crosstab, cis_summarize or cis_compare.",
+  "cis_crosstab, cis_summarize or cis_compare. For the evolution of a question over time, use cis_trend.",
   "Everything is in Spanish, and the search is by words and not by meaning: translate the topic, write accents, and give",
   "two or three synonyms in alternative_queries. Always give the study number and the date of fieldwork."
 )
@@ -73,7 +73,7 @@ search_arguments <- function(example) {
   )
 }
 
-cis_tools <- function() c(catalogue_tools(), analysis_tools())
+cis_tools <- function() c(catalogue_tools(), analysis_tools(), trend_tools())
 
 catalogue_tools <- function() {
   list(

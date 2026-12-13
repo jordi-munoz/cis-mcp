@@ -157,6 +157,7 @@ weight_problem <- function(values, labels) {
 
 # "ccaa" or "province" when the filters keep a single region, else "national".
 analysis_scope <- function(filters) {
+  names(filters) <- toupper(names(filters))
   one_code <- function(var) length(filters[[var]]) == 1
   if (one_code(REGION_VARIABLES[["province"]])) {
     return("province")
@@ -167,7 +168,7 @@ analysis_scope <- function(filters) {
 # Whether a regional weight has a value for every case of the region.
 covers_region <- function(ds, weight, filters) {
   kept <- rep(TRUE, ds$n_rows)
-  for (var in intersect(REGION_VARIABLES, names(filters))) kept <- kept & codes_of(ds_col(ds, var)) %in% filters[[var]]
+  for (var in names(filters)[toupper(names(filters)) %in% REGION_VARIABLES]) kept <- kept & codes_of(ds_col(ds, var)) %in% filters[[var]]
   any(kept) && !anyNA(codes_of(ds_col(ds, weight))[kept])
 }
 
@@ -223,7 +224,7 @@ weight_method <- function(ds, weight, weight_var, filters = list(), variables = 
   out <- list(weight_detection = paste0("automatic, by ", chosen$reason), weight_scope = chosen$scope)
   if (chosen$scope != "national") {
     out$weight_note <- "The filters keep a single region, so the weight for regional estimates is used, not the national one."
-  } else if (any(REGION_VARIABLES %in% variables) && any(vapply(candidates, function(c) c$scope != "national", logical(1)))) {
+  } else if (any(toupper(variables) %in% REGION_VARIABLES) && any(vapply(candidates, function(c) c$scope != "national", logical(1)))) {
     out$weight_note <- paste(
       "The national weight is used for every region. For estimates of one region, filter by it:",
       "the file's regional weight is then used."
@@ -258,6 +259,9 @@ WAVE_INFO <- c("ANYO", "MES")
 PANEL_ID_VARIABLES <- character()
 
 wave_variable <- function(ds) {
+  if (!is.null(ds$wave)) {
+    return(ds$wave)
+  }
   hit <- ds$variables[match(tolower(WAVE_VARIABLES), tolower(ds$variables))]
   hit <- hit[!is.na(hit)]
   if (length(hit)) hit[1] else NULL
@@ -316,7 +320,7 @@ vote_notice <- function(ds, variables) {
 # result. `n` replaces the base of `method` (a range per wave).
 source_note <- function(method, n = NULL) {
   study <- if (!is.null(method$study_code)) paste("estudio", method$study_code) else paste("fichero conjunto", method$dataset)
-  if (!is.null(method$study)) study <- paste0(study, " (", method$study, ")")
+  if (!is.null(method[["study"]])) study <- paste0(study, " (", method[["study"]], ")")
   if (!is.null(method$file_updated)) study <- paste0(study, ", datos actualizados el ", method$file_updated)
   weight <- if (is.null(method$weight) || startsWith(method$weight, "none")) "sin ponderar" else paste("ponderado con", method$weight)
   n <- n %||% if (!is.null(method$base_unweighted)) paste("n =", thousands(method$base_unweighted))

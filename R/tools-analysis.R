@@ -22,7 +22,8 @@ tool_list_variables <- function(study, search = NULL, include_value_labels = FAL
       weights_note = if (!length(weights)) "The file has no weight. That is right when the sample is proportional: check the technical sheet.",
       matches = length(found), variables = utils::head(found, limit),
       note = if (length(found) > limit) sprintf("Only the first %d are listed. Use search, or a higher limit.", limit),
-      file_notes = if (length(ds$notes)) ds$notes
+      file_notes = if (length(ds$notes)) ds$notes,
+      studies = merged_summary(ds)
     )
   })
 }
@@ -44,12 +45,28 @@ tool_describe_variables <- function(study, variables) {
   })
 }
 
+# What cislongitudinal has, and the studies with problems.
+merged_summary <- function(ds) {
+  if (is.null(ds$studies)) {
+    return(NULL)
+  }
+  problem <- function(p) paste(ds$studies$name[ds$studies$problem == p], collapse = ", ")
+  list(
+    studies = nrow(ds$studies), first_date = ds$studies$date[1], last_date = utils::tail(ds$studies$date, 1),
+    without_the_weights_they_need = problem("weights"), with_wrong_regions = problem("regions"),
+    note = paste(
+      "Estimates refuse the studies without the weights they need, and those with wrong regions if they are by region. For the",
+      "evolution of a question use cis_trend."
+    )
+  )
+}
+
 # Results about vote intention say where the CIS's own estimate is, if the
 # study has one. The catalogue is asked only once for each dataset, and the
 # result is given without this if it does not answer.
 add_vote_estimate <- function(result, ds) {
   variables <- result$vote_notice$variables
-  if (!length(variables) || !any(vapply(variables, function(v) isTRUE(vote_type(ds, v) != "recall"), logical(1)))) {
+  if (isTRUE(ds$merged) || !length(variables) || !any(vapply(variables, function(v) isTRUE(vote_type(ds, v) != "recall"), logical(1)))) {
     return(result)
   }
   if (is.null(ds$vote_estimates)) {
@@ -133,6 +150,11 @@ tool_available_datasets <- function() {
       } else {
         list(files = user_files(folder))
       },
+      cislongitudinal = if (file.exists(merged_path())) {
+        list(file_updated = read_merged_meta()$updated)
+      } else {
+        "not downloaded yet"
+      },
       automatic_download = if (terms_accepted()) {
         "on: other studies are downloaded from the CIS when they are needed"
       } else {
@@ -151,7 +173,7 @@ user_files <- function(folder) {
 # Arguments shared by the estimates.
 analysis_arguments <- function() {
   list(
-    study = ellmer::type_string("Study number, e.g. \"3505\"."),
+    study = ellmer::type_string("Study number, e.g. \"3505\", or \"cislongitudinal\": many studies since 1984 in one file."),
     weight = ellmer::type_string(
       "\"auto\" (default) finds the weight: the national one, or the regional one when filters keep a single CCAA. \"none\", or a variable.",
       required = FALSE

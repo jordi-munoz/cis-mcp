@@ -52,7 +52,7 @@ svy_compare <- function(ds, variable, by, statistic = c("proportion", "mean"), c
   df <- survey::degf(design)
   crit <- stats::qt(1 - (1 - conf_level) / 2, df)
 
-  details <- if (identical(gvar, wave)) wave_details(levels)
+  details <- if (identical(gvar, wave)) lapply(levels, function(code) wave_details(ds, wave, code))
   group_rows <- lapply(seq_along(levels), function(i) {
     n <- sum(g == levels[i])
     se <- sqrt(vc[i, i])

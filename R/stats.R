@@ -184,9 +184,11 @@ design_variable <- function(ds, arg, candidates, rows) {
 
 prepare <- function(ds, variables, weight = "auto", filters = NULL, drop_dk_na = FALSE,
                     exclude_codes = NULL, keep_declared_missing = FALSE,
-                    cluster = "auto", strata = "auto", population = NULL) {
+                    cluster = "auto", strata = "auto") {
   filters <- parse_codes(filters)
   names(filters) <- vapply(names(filters), function(n) analytic_var(ds, n, "a filter"), character(1))
+  rows_in_file <- ds$n_rows
+  ds <- keep_waves(ds, filters)
   weight_var <- resolve_weight(ds, weight, filters)
   excludes <- parse_codes(exclude_codes)
   names(excludes) <- vapply(names(excludes), function(n) resolve_var(ds, n, "exclude_codes"), character(1))
@@ -200,7 +202,7 @@ prepare <- function(ds, variables, weight = "auto", filters = NULL, drop_dk_na =
     if (!is.null(ds$updated)) list(file_updated = ds$updated),
     if (length(ds$notes)) list(file_notes = ds$notes),
     weight_method(ds, weight, weight_var, filters, variables),
-    list(rows_in_file = ds$n_rows)
+    list(rows_in_file = rows_in_file)
   )
 
   applied <- list()
@@ -231,6 +233,8 @@ prepare <- function(ds, variables, weight = "auto", filters = NULL, drop_dk_na =
   method$dk_na_dropped <- drop_dk_na
   method$declared_missing_kept <- keep_declared_missing
 
+  check_merged_studies(ds, mask, variables, filters)
+
   w <- if (is.null(weight_var)) rep(1, ds$n_rows) else codes_of(df[[weight_var]])
   bad <- is.na(w) | w < 0
   if (any(mask & bad)) method$rows_with_invalid_weight_dropped <- sum(mask & bad)
@@ -239,10 +243,9 @@ prepare <- function(ds, variables, weight = "auto", filters = NULL, drop_dk_na =
     stop("No cases remain after filters and exclusions.", call. = FALSE)
   }
 
-  # The population is the sample the analysed cases were drawn from: the whole
-  # file, or one wave of a merged file. The design is built on it and then
-  # restricted to the analysed cases, so subgroup errors are domain estimates.
-  frame <- !bad & (if (is.null(population)) TRUE else population)
+  # The design is built on the sample the analysed cases were drawn from, and
+  # then restricted to them, so subgroup errors are domain estimates.
+  frame <- !bad
   # In a panel the same person answers several waves. When the analysed cases
   # span more than one wave, the person is the primary sampling unit, so that
   # repeated answers are not taken as independent.
@@ -313,10 +316,6 @@ describe_design <- function(clusters, stratas, ds) {
   paste(parts, collapse = "; ")
 }
 
-# Title and fieldwork dates of each wave, to place it on a time axis. They will
-# come from the local copy of the catalogue (phase 1); until then, none.
-wave_details <- function(codes) lapply(codes, function(code) list())
-
 numeric_var <- function(ds, name, role) {
   var <- analytic_var(ds, name, role)
   if (!is_numeric_var(ds, var)) {
@@ -364,7 +363,8 @@ proportion <- function(design, var, code, level) {
 #' from the survey package. Every result has a `method` block with the weight, the
 #' cases excluded, the base and the design, and a `source_note` with the citation.
 #'
-#' @param ds Dataset from [load_study()] or [as_cis_dataset()].
+#' @param ds Dataset from [load_study()] or [as_cis_dataset()]. For `svy_trend()`,
+#'   `load_study("cislongitudinal")` or a list with the datasets of several studies.
 #' @param variable,row,column Names of the variables to analyse.
 #' @param by Grouping variable; for `svy_mean()`, up to three separated by commas.
 #' @param conf_level Confidence level.
@@ -374,9 +374,11 @@ proportion <- function(design, var, code, level) {
 #' @param index List that replaces `variable` with the mean of several items per
 #'   person: `variables`, and optionally `reverse`, `min_valid` and `name`.
 #' @param wave Variable that identifies the waves, if not the study code.
+#' @param limit How many waves to estimate, the newest first.
+#' @param max_categories How many categories to show, the most common first.
 #' @param filters Cases to keep, such as `"SEXO=2; CCAA=1,9"`.
 #' @param statistic What to compare: a proportion or a mean.
-#' @param codes Categories whose share is compared.
+#' @param codes Categories whose share is compared, or shown in a trend.
 #' @param groups Codes of `by` to compare; all by default.
 #' @param reference Code of `by` the others are compared with; the first by default.
 #' @param ... Options shared by all: `weight` (`"auto"`, `"none"` or a variable),
@@ -650,90 +652,5 @@ with_index <- function(ds, index, drop_dk_na = TRUE, exclude_codes = NULL, keep_
       "reversed items are mirrored within their scale. Cases with fewer than min_valid valid items have no index."
     )
   )
-  out
-}
-
-#' @rdname estimates
-#' @export
-svy_trend <- function(ds, variable, wave = NULL, conf_level = 0.95, filters = NULL, ...) {
-  var <- numeric_var(ds, variable, "row")
-  wvar <- if (!is.null(wave)) resolve_var(ds, wave, "wave") else if (isTRUE(ds$merged)) wave_variable(ds)
-  if (is.null(wvar)) {
-    blocked("This file holds a single study. Trends need a file that pools several; pass wave to use another variable.")
-  }
-  # Every wave is its own sample: each is estimated with its own design.
-  waves_all <- codes_of(ds_col(ds, wvar))
-  user_filters <- parse_codes(filters)
-  # A filter on the wave variable picks the waves; the other filters apply within each wave.
-  on_wave <- vapply(names(user_filters), function(n) identical(resolve_var(ds, n, "Filter"), wvar), logical(1))
-  chosen <- if (any(on_wave)) unlist(user_filters[on_wave], use.names = FALSE)
-  user_filters <- user_filters[!on_wave]
-  labels <- value_labels(ds, var)
-  info_vars <- intersect(setdiff(WAVE_INFO, wvar), ds$variables)
-  info <- ds_frame(ds, info_vars)
-  results <- list()
-  without <- c()
-  waves_in_file <- sort(unique(waves_all[!is.na(waves_all)]))
-  if (!is.null(chosen)) waves_in_file <- waves_in_file[waves_in_file %in% chosen]
-  for (w in waves_in_file) {
-    wave_filter <- c(user_filters, stats::setNames(list(w), wvar))
-    res <- tryCatch(
-      svy_frequencies(ds, var, conf_level = conf_level, filters = wave_filter, population = waves_all %in% w, ...),
-      error = function(e) if (grepl("No cases remain", conditionMessage(e))) NULL else stop(e)
-    )
-    if (is.null(res)) {
-      without <- c(without, w)
-      next
-    }
-    results[[length(results) + 1]] <- list(wave = w, res = res)
-  }
-  if (!length(results)) {
-    stop("No cases remain after filters and exclusions in any wave.", call. = FALSE)
-  }
-  codes <- sorted_codes(unlist(lapply(results, function(r) vapply(r$res$rows, `[[`, numeric(1), "code"))), labels)
-  details <- if (identical(wvar, wave_variable(ds))) wave_details(vapply(results, `[[`, numeric(1), "wave"))
-  waves <- lapply(seq_along(results), function(k) {
-    r <- results[[k]]
-    rows <- stats::setNames(r$res$rows, vapply(r$res$rows, function(x) format_code(x$code), character(1)))
-    pick <- function(field) unname(vapply(format_code(codes), function(c) rows[[c]][[field]] %||% 0, numeric(1)))
-    in_wave <- waves_all %in% r$wave
-    meta <- lapply(info, function(x) {
-      v <- codes_of(x)[in_wave]
-      v <- v[!is.na(v)]
-      if (length(v)) as.numeric(names(which.max(table(v)))) else NULL
-    })
-    names(meta) <- tolower(names(meta))
-    first <- r$res$rows[[1]]
-    estimates <- if (!is.null(first$suppressed)) {
-      list(suppressed = first$suppressed)
-    } else {
-      list(percent = pick("percent"), ci_low = pick("ci_low"), ci_high = pick("ci_high"), low_base = first$low_base)
-    }
-    c(
-      list(wave = r$wave), details[[k]], Filter(Negate(is.null), meta),
-      list(n_unweighted = r$res$method$base_unweighted, n_weighted = r$res$method$base_weighted),
-      estimates,
-      list(design = r$res$method$design)
-    )
-  })
-  method <- results[[length(results)]]$res$method
-  user_applied <- Filter(function(f) f$variable != wvar, method$filters)
-  method[c("base_unweighted", "base_weighted", "filters", "rows_after_filters", "excluded", "design", "design_note")] <- NULL
-  if (length(user_applied)) method$filters <- user_applied
-  if (!is.null(chosen)) method$waves_selected <- chosen
-  method$per_wave <- "Each wave is estimated separately with its own design; bases and design are given per wave."
-  out <- list(
-    variable = list(name = var, label = variable_label(ds, var)),
-    wave_variable = list(name = wvar, label = variable_label(ds, wvar)),
-    categories = lapply(codes, function(c) list(code = c, label = unname(labels[format_code(c)]))),
-    waves = waves
-  )
-  if (length(without)) {
-    out$waves_without_data <- without
-    out$waves_without_data_note <- "The question was not asked, or all answers were excluded, in these waves."
-  }
-  out$vote_notice <- vote_notice(ds, var)
-  out$source_note <- source_note(method, wave_bases(vapply(waves, `[[`, numeric(1), "n_unweighted")))
-  out$method <- method
   out
 }

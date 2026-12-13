@@ -1,0 +1,133 @@
+name,label
+estudio,Número de estudio del CIS
+anyo,Año del trabajo de campo
+fecha,Fecha del estudio (AAAAMMDD)
+fecha_entrev,Fecha de la entrevista (AAAAMMDD)
+ccaa,Comunidad autónoma
+prov,Provincia
+nacionalidad,Nacionalidad
+pais_nac,Nacimiento en España o en otro país
+pais_nac2,País de nacimiento
+adquirir_nac,Momento de adquisición de la nacionalidad española
+genero,Sexo de la persona entrevistada
+edad,Edad de la persona entrevistada
+grupos_edad,Grupos de edad (seis)
+grupos_edad_2,Grupos de edad (tres)
+tamuni,Tamaño de municipio
+tamuni_raw,Tamaño de municipio [texto original]
+capital,Capital
+mun,Municipio (solo los de más de 100.000 habitantes y capitales)
+est_civil,Estado civil
+solt,Convivencia en pareja
+rel,Religiosidad
+rel_raw,Religiosidad [texto original]
+rel_frec,Frecuencia de asistencia a oficios religiosos
+rel_frec_raw,Frecuencia de asistencia a oficios religiosos [texto original]
+ideol,Escala de autoubicación ideológica (1-10)
+ideol_raw,Escala de autoubicación ideológica (1-10) [valores originales]
+categoria_ideol,Autodefinición ideológica: primera mención
+categoria_ideol_2,Autodefinición ideológica: segunda mención
+idv,Intención de voto en elecciones generales (partidos armonizados)
+idv_raw,Intención de voto en elecciones generales [texto original]
+idv_recod,Intención de voto en elecciones generales [recodificación del CIS]
+idv2,Segunda opción de voto en elecciones generales
+simp,Partido por el que siente más simpatía (partidos armonizados)
+simp_raw,Partido por el que siente más simpatía [texto original]
+simp_recod,Partido por el que siente más simpatía [recodificación del CIS]
+voto_simp,Voto + simpatía en elecciones generales
+recuerdo,Recuerdo de voto en las últimas elecciones generales (partidos armonizados)
+recuerdo_raw,Recuerdo de voto en las últimas elecciones generales [texto original]
+cercania,Partido que considera más cercano a sus ideas
+prob_voto,Escala de probabilidad de ir a votar (0-10)
+part,Intención de ir a votar
+part_gen,Participación en las últimas elecciones generales
+decidido,Si tiene decidido el voto
+orgter,Momento en que decide el voto
+momento,Momento en que decide el voto (desde 2020)
+volatilidad,Fidelidad de voto a un partido
+pref_pres,Preferencia como presidente del Gobierno (nombres armonizados)
+pref_pres_raw,Preferencia como presidente del Gobierno [texto original]
+conf_pres,Confianza en el presidente del Gobierno
+conf_opo,Confianza en el líder de la oposición
+nombre_pres,Presidente del Gobierno en la fecha del estudio
+nombre_opo,Líder de la oposición en la fecha del estudio
+siteco,Valoración de la situación económica de España
+siteco_retro,Valoración retrospectiva de la situación económica de España (1 año)
+siteco_pros,Valoración prospectiva de la situación económica de España (1 año)
+siteco_per,Valoración de la situación económica personal
+siteco_per_pros,Valoración prospectiva de la situación económica personal (1 año)
+sitpol,Valoración de la situación política de España
+sitpol_retro,Valoración retrospectiva de la situación política de España (1 año)
+sitpol_pros,Valoración prospectiva de la situación política de España (1 año)
+prob_gen_1,Primer problema de España (categorías agrupadas)
+prob_gen_2,Segundo problema de España (categorías agrupadas)
+prob_gen_3,Tercer problema de España (categorías agrupadas)
+prob_gen_1_raw,Primer problema de España [texto original]
+prob_gen_2_raw,Segundo problema de España [texto original]
+prob_gen_3_raw,Tercer problema de España [texto original]
+prob_per_1,Primer problema que más afecta personalmente (categorías agrupadas)
+prob_per_2,Segundo problema que más afecta personalmente (categorías agrupadas)
+prob_per_3,Tercer problema que más afecta personalmente (categorías agrupadas)
+prob_per_1_raw,Primer problema que más afecta personalmente [texto original]
+prob_per_2_raw,Segundo problema que más afecta personalmente [texto original]
+prob_per_3_raw,Tercer problema que más afecta personalmente [texto original]
+estudios,Nivel de estudios (categorías agrupadas)
+estu,Escolarización
+estu_nivel,Nivel de estudios alcanzado [texto original]
+estu_recod,Nivel de estudios [recodificación del CIS]
+sitlab,Situación laboral
+tipo_trab,Situación profesional
+tipo_trab_empr,Tipo de empresa u organización en la que trabaja
+ocup,Ocupación
+ocup_2,Ocupación [texto original]
+activ_empr,Actividad de la empresa
+activ_empr_2,Actividad de la empresa [texto original]
+rama,Rama de actividad
+condicion11,Condición socioeconómica
+estatus,Estatus socioeconómico
+clase,Clase social subjetiva
+ing_hogar,Ingresos mensuales del hogar
+ing_per,Ingresos mensuales personales
+per_ing_hog,Persona que aporta más ingresos al hogar
+per_ing_hog_2,Parentesco de la persona que aporta más ingresos
+regpol,Preferencia entre democracia y autoritarismo
+refcons,Opinión sobre la reforma de la Constitución
+climatico,Preocupación por el cambio climático
+oriente,Preocupación por la guerra en Oriente Medio
+ucrania,Preocupación por la guerra en Ucrania
+vacuna_disposicion,Disposición a vacunarse contra la COVID-19
+razon_antivacuna,Razón para no vacunarse contra la COVID-19
+tipo_estudio,Tipo de estudio
+raking_applied,Si los autores de cislongitudinal calcularon peso_recuerdo
+peso,"Ponderación del CIS (1 en todos los casos, si el estudio no tiene)"
+peso_ccaa,Ponderación del CIS para estimaciones por comunidad autónoma
+peso_recuerdo,Ajuste por recuerdo de voto hecho por los autores de cislongitudinal (no es un peso del CIS)
+ideol_pp,Ubicación ideológica del PP (1-10)
+ideol_psoe,Ubicación ideológica del PSOE (1-10)
+ideol_vox,Ubicación ideológica de Vox (1-10)
+ideol_cs,Ubicación ideológica de Ciudadanos (1-10)
+ideol_up,Ubicación ideológica de Unidas Podemos (1-10)
+ideol_sanchez,Ubicación ideológica de Pedro Sánchez (1-10)
+ideol_casado,Ubicación ideológica de Pablo Casado (1-10)
+ideol_abascal,Ubicación ideológica de Santiago Abascal (1-10)
+ideol_iglesias,Ubicación ideológica de Pablo Iglesias (1-10)
+ideol_arrimadas,Ubicación ideológica de Inés Arrimadas (1-10)
+ideol_errejon,Ubicación ideológica de Íñigo Errejón (1-10)
+ideol_diaz,Ubicación ideológica de Yolanda Díaz (1-10)
+val_sanchez,Valoración de Pedro Sánchez
+val_feijoo,Valoración de Alberto Núñez Feijóo
+val_abascal,Valoración de Santiago Abascal
+val_diaz,Valoración de Yolanda Díaz
+val_ione,Valoración de Ione Belarra
+val_iglesias,Valoración de Pablo Iglesias
+val_casado,Valoración de Pablo Casado
+val_almunia,Valoración de Joaquín Almunia
+val_arrimadas,Valoración de Inés Arrimadas
+val_aznar,Valoración de José María Aznar
+val_errejon,Valoración de Íñigo Errejón
+val_fgonzalez,Valoración de Felipe González
+val_garzon,Valoración de Alberto Garzón
+val_rajoy,Valoración de Mariano Rajoy
+val_rivera,Valoración de Albert Rivera
+val_rubalcaba,Valoración de Alfredo Pérez Rubalcaba
+val_zapatero,Valoración de José Luis Rodríguez Zapatero

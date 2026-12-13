@@ -7,7 +7,8 @@
 load_study(code)
 }
 \arguments{
-\item{code}{Code of the study, such as `"3505"`.}
+\item{code}{Code of the study, such as `"3505"`, or `"cislongitudinal"` for the
+file with the answers of more than 300 studies since 1984.}
 }
 \value{
 A dataset for [svy_frequencies()] and the other estimates.

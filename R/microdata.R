@@ -69,9 +69,14 @@ with_variable <- function(ds, name, values, label) {
     reader = ds$reader, loaded = c(ds$loaded, stats::setNames(list(values), name)),
     merged = ds$merged, mtime = ds$mtime, notes = ds$notes, updated = ds$updated
   )
-  out$archive <- ds$archive
   out$added <- name
-  out
+  copy_details(ds, out)
+}
+
+# What else is known about the file.
+copy_details <- function(from, to) {
+  for (name in c("archive", "studies", "asked", "wave")) to[[name]] <- from[[name]]
+  to
 }
 
 ds_col <- function(ds, name) ds_frame(ds, name)[[1]]
@@ -231,7 +236,9 @@ search_variables <- function(ds, query = NULL, include_value_labels = FALSE) {
     haystack <- paste(normalise_text(var), normalise_text(if (is.na(label)) "" else label))
     if (include_value_labels) haystack <- paste(haystack, paste(normalise_text(labels), collapse = " "))
     if (all(vapply(terms, function(t) grepl(t, haystack, fixed = TRUE), logical(1)))) {
-      out[[length(out) + 1]] <- list(name = var, label = if (is.na(label)) NULL else label, n_value_labels = length(labels))
+      out[[length(out) + 1]] <- c(
+        list(name = var, label = if (is.na(label)) NULL else label, n_value_labels = length(labels)), variable_coverage(ds, var)
+      )
     }
   }
   out
@@ -270,6 +277,7 @@ describe_variable <- function(ds, var, max_labels = 60) {
   }
   missing <- declared_missing(ds, var)
   if (length(missing)) info$declared_missing <- missing
+  info$asked_in <- variable_coverage(ds, var)
   related <- related_versions(ds, var)
   if (length(related)) info <- c(info, related)
   info$multiple_answers <- multiple_answers_note(ds, var)

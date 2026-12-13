@@ -363,10 +363,14 @@ cached_microdata <- function(code, meta) {
 #' if it is there, and otherwise from the CIS, once [accept_cis_terms()] has been
 #' run.
 #'
-#' @param code Code of the study, such as `"3505"`.
+#' @param code Code of the study, such as `"3505"`, or `"cislongitudinal"` for the
+#'   file with the answers of more than 300 studies since 1984.
 #' @return A dataset for [svy_frequencies()] and the other estimates.
 #' @export
 load_study <- function(code) {
+  if (is_merged_id(code)) {
+    return(load_merged())
+  }
   code <- normalise_code(code)
   found <- locate_microdata(code)
   items <- .datasets$items

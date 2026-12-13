@@ -6,6 +6,7 @@
 utils::globalVariables(c(".g", ".keep"))
 
 CIS_HOST <- "www.cis.es"
+MERGED_HOST <- "data.spainelectoralproject.com"
 API_URL <- paste0("https://", CIS_HOST, "/o/opendata/v1.0")
 TERMS_URL <- paste0("https://", CIS_HOST, "/es/condiciones-reutilizaci%C3%B3n-datos-del-cis")
 
